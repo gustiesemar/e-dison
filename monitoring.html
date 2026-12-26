@@ -1338,7 +1338,11 @@
               .from("surat")
               .select("*")
               .order("id", { ascending: false }),
-            supabaseClient.from("disposisi").select("*"),
+           supabaseClient
+              .from("disposisi")
+              .select("*")
+              .order("id", { ascending: false })
+              .limit(5000),
             supabaseClient
               .from("users")
               .select("id, nama, jabatan, role")
