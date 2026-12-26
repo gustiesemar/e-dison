@@ -314,17 +314,17 @@
       </main>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
       const sb = window.supabase.createClient(
         "https://gfxqowoohdccbwfubbwn.supabase.co",
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdmeHFvd29vaGRjY2J3ZnViYnduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0MDc2OTgsImV4cCI6MjA4OTk4MzY5OH0.kkVVDqkSVr6mhoz5oIhObFpbsGILtfwL2Jkv0pcW1ow",
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdmeHFvd29vaGRjY2J3ZnViYnduIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0MDc2OTgsImV4cCI6MjA4OTk4MzY5OH0.kkVVDqkSVr6mhoz5oIhObFpbsGILtfwL2Jkv0pcW1ow"
       );
 
       let sesiAktif = null;
       try {
         sesiAktif = JSON.parse(
-          localStorage.getItem("pegawaiAktifKelurahan") || "null",
+          localStorage.getItem("pegawaiAktifKelurahan") || "null"
         );
       } catch (_) {
         sesiAktif = null;
@@ -338,21 +338,12 @@
         .trim()
         .toLowerCase();
 
-      const labelRole = {
-        superadmin: "Super Admin",
-        super_admin: "Super Admin",
-        admin: "Admin / Pejabat",
-        viewer: "Viewer",
-      };
-
-      const teksRole = labelRole[peranAktif] || peranAktif || "Pengguna";
-       const badgePengguna = document.getElementById("badgePenggunaAktif");
+      const badgePengguna = document.getElementById("badgePenggunaAktif");
       if (badgePengguna) {
         badgePengguna.textContent = sesiAktif?.nama
           ? `${sesiAktif.nama} · ${sesiAktif.jabatan || peranAktif}`
           : `Peran: ${peranAktif}`;
       }
-
 
       const tglIndo = (d) =>
         d
@@ -416,12 +407,13 @@
           document.getElementById("totalSuratMasuk").textContent =
             totalMasuk ?? (surat?.length || 0);
 
-          const setDisp = new Set((disp || []).map((d) => Number(d.surat_id))
+          const setDisp = new Set(
+            (disp || []).map((d) => Number(d.surat_id))
           );
           const belum = [],
             sudah = [];
           (surat || []).forEach((s) =>
-            (setDisp.(Number(s.id)) ? sudah : belum).push(s),
+            (setDisp.has(Number(s.id)) ? sudah : belum).push(s)
           );
 
           tbBelum.innerHTML = belum.length
@@ -435,7 +427,7 @@
           saringTabel();
         } catch (err) {
           console.error(err);
-          const errHtml = `<tr><td colspan="6" class="p-6 text-center font-bold text-rose-600">Gagal memuat data surat.</td></tr>`;
+          const errHtml = `<tr><td colspan="6" class="p-6 text-center font-bold text-rose-600">Gagal memuat data surat: ${err.message || "Cek koneksi"}</td></tr>`;
           tbBelum.innerHTML = errHtml;
           tbSudah.innerHTML = errHtml;
         }
@@ -446,7 +438,7 @@
         const { error } = await sb.from("surat").delete().eq("id", id);
         if (error)
           return alert(
-            "Gagal menghapus surat (mungkin sudah terikat disposisi).",
+            "Gagal menghapus surat (mungkin sudah terikat disposisi)."
           );
         alert("Surat berhasil dihapus! 🗑️");
         loadDataSurat();
