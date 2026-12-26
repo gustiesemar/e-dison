@@ -416,11 +416,12 @@
           document.getElementById("totalSuratMasuk").textContent =
             totalMasuk ?? (surat?.length || 0);
 
-          const setDisp = new Set((disp || []).map((d) => d.surat_id));
+          const setDisp = new Set((disp || []).map((d) => Number(d.surat_id))
+          );
           const belum = [],
             sudah = [];
           (surat || []).forEach((s) =>
-            (setDisp.has(s.id) ? sudah : belum).push(s),
+            (setDisp.(Number(s.id)) ? sudah : belum).push(s),
           );
 
           tbBelum.innerHTML = belum.length
