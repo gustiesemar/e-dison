@@ -400,7 +400,11 @@
               .select("id, tgl_masuk, asal_surat, perihal, jenis_surat")
               .order("id", { ascending: false })
               .limit(60),
-            sb.from("disposisi").select("surat_id"),
+          sb
+              .from("disposisi")
+              .select("surat_id")
+              .order("id", { ascending: false })
+              .limit(5000),
           ]);
           if (e0 || e1 || e2) throw e0 || e1 || e2;
 
