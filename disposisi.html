@@ -547,10 +547,11 @@
           }
 
           try {
-            const dataDisposisi = checkboxes.map((cb) => ({
-              surat_id: idSurat,
-              pejabat_id: cb.value,
+           const dataDisposisi = checkboxes.map((cb) => ({
+              surat_id: Number(idSurat),
+              pejabat_id: Number(cb.value),
               isi_disposisi: isi,
+              tgl_disposisi: new Date().toISOString().slice(0, 10),
             }));
 
             const { error } = await supabaseClient
