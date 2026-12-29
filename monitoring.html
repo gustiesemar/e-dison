@@ -151,7 +151,7 @@
         </a>
       </aside>
 
-      <!-- Konten Utama (Lebar Disamakan dengan pengaturan.html: max-w-5xl mx-auto) -->
+      <!-- Konten Utama -->
       <main class="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
         <div class="mx-auto max-w-5xl space-y-6">
           <header
@@ -310,7 +310,6 @@
               </div>
             </div>
 
-            <!-- Kalender Ukuran Sedang + Daftar Agenda per Pejabat -->
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div class="lg:col-span-6">
                 <div
@@ -535,7 +534,7 @@
             <!-- Tampilan Mobile -->
             <div id="kartuSurat" class="mt-5 space-y-3 md:hidden"></div>
 
-            <!-- Tampilan Tabel Desktop (Lebar Kolom Proporsional Seperti pengaturan.html) -->
+            <!-- Tampilan Tabel Desktop -->
             <div class="mt-5 hidden overflow-x-auto md:block">
               <table class="w-full border-collapse text-left text-sm">
                 <thead>
@@ -596,6 +595,7 @@
       let petaPejabat = {};
       let semuaSurat = [];
       let semuaDisposisi = [];
+      let petaDisposisiBySurat = new Map();
       let hasilTersaring = [];
       let agendaDitampilkanSemua = false;
 
@@ -622,7 +622,6 @@
 
         const isAdmin = roleAktif === "admin";
 
-        // Menu Daftar Surat hanya tampil pada mode Super Admin
         if (menuDaftar) {
           menuDaftar.classList.toggle("hidden", !isSuperAdmin);
         }
@@ -632,7 +631,6 @@
           if (menuPengaturan) menuPengaturan.classList.add("hidden");
         }
 
-        // Tampilkan nama pejabat, jabatan, serta role aktif pada badge header
         const namaPejabatAktif =
           (pegawaiAktif && (pegawaiAktif.nama || pegawaiAktif.jabatan)) ||
           (isSuperAdmin
@@ -697,10 +695,19 @@
         return new Date(date.getFullYear(), date.getMonth(), date.getDate());
       }
 
+      function bangunIndeksDisposisi() {
+        petaDisposisiBySurat = new Map();
+        semuaDisposisi.forEach((item) => {
+          const key = Number(item.surat_id);
+          if (!petaDisposisiBySurat.has(key)) {
+            petaDisposisiBySurat.set(key, []);
+          }
+          petaDisposisiBySurat.get(key).push(item);
+        });
+      }
+
       function disposisiSurat(id) {
-        return semuaDisposisi.filter(
-          (item) => String(item.surat_id) === String(id),
-        );
+        return petaDisposisiBySurat.get(Number(id)) || [];
       }
 
       function labelPejabat(pejabatId) {
@@ -1327,22 +1334,34 @@
         URL.revokeObjectURL(link.href);
       }
 
+      // Ambil semua baris tabel melewati batas bawaan 1.000 baris Supabase
+      async function fetchSemuaBaris(tabel, kolom = "*", urutKolom = "id") {
+        let hasil = [];
+        let dari = 0;
+        const ukuranHalaman = 1000;
+
+        while (true) {
+          const { data, error } = await supabaseClient
+            .from(tabel)
+            .select(kolom)
+            .order(urutKolom, { ascending: false })
+            .range(dari, dari + ukuranHalaman - 1);
+
+          if (error) throw error;
+          if (!data || data.length === 0) break;
+
+          hasil = hasil.concat(data);
+          if (data.length < ukuranHalaman) break;
+          dari += ukuranHalaman;
+        }
+        return hasil;
+      }
+
       async function loadDataMonitoring() {
         try {
-          const [
-            { data: surat, error: errSurat },
-            { data: disposisi, error: errDisposisi },
-            { data: pejabat, error: errPejabat },
-          ] = await Promise.all([
-            supabaseClient
-              .from("surat")
-              .select("*")
-              .order("id", { ascending: false }),
-           supabaseClient
-              .from("disposisi")
-              .select("*")
-              .order("id", { ascending: false })
-              .limit(5000),
+          const [surat, disposisi, resPejabat] = await Promise.all([
+            fetchSemuaBaris("surat", "*", "id"),
+            fetchSemuaBaris("disposisi", "*", "id"),
             supabaseClient
               .from("users")
               .select("id, nama, jabatan, role")
@@ -1350,19 +1369,17 @@
               .order("id", { ascending: true }),
           ]);
 
-          if (errSurat) throw errSurat;
-          if (errDisposisi) throw errDisposisi;
-
           semuaSurat = surat || [];
           semuaDisposisi = disposisi || [];
-          daftarPejabat = errPejabat ? [] : pejabat || [];
+          daftarPejabat = resPejabat.error ? [] : resPejabat.data || [];
+
+          bangunIndeksDisposisi();
 
           petaPejabat = {};
           daftarPejabat.forEach((p) => {
             petaPejabat[String(p.id)] = p;
           });
 
-          // Jika pegawaiAktif belum punya nama/jabatan di localStorage, lengkapi dari daftar users bila cocok
           if (pegawaiAktif && !pegawaiAktif.nama && pegawaiAktif.id) {
             const cocok = daftarPejabat.find(
               (p) => String(p.id) === String(pegawaiAktif.id),
